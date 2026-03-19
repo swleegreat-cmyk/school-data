@@ -23,41 +23,26 @@ def filter_and_format(df, year):
     df['대학_학과'] = df['대학명'] + '<br><span style="font-size:14px; color:gray;">' + df['모집단위'] + '</span>'
     return df
 
-# ★ 새로 추가된 기능: 구간을 3등분하여 '상/중/하'를 판별하는 마법의 함수 ★
+# 4. 구간을 3등분하여 '상/중/하'를 판별하는 함수
 def get_grade_detail(percentile):
-    # 각 등급의 기준 (등급, 최저백분위, 최고백분위)
-    if percentile >= 96.0:
-        g, l, u = 1, 96.0, 100.0
-    elif percentile >= 89.0:
-        g, l, u = 2, 89.0, 96.0
-    elif percentile >= 77.0:
-        g, l, u = 3, 77.0, 89.0
-    elif percentile >= 60.0:
-        g, l, u = 4, 60.0, 77.0
-    elif percentile >= 40.0:
-        g, l, u = 5, 40.0, 60.0
-    elif percentile >= 23.0:
-        g, l, u = 6, 23.0, 40.0
-    elif percentile >= 11.0:
-        g, l, u = 7, 11.0, 23.0
-    elif percentile >= 4.0:
-        g, l, u = 8, 4.0, 11.0
-    else:
-        g, l, u = 9, 0.0, 4.0
+    if percentile >= 96.0: g, l, u = 1, 96.0, 100.0
+    elif percentile >= 89.0: g, l, u = 2, 89.0, 96.0
+    elif percentile >= 77.0: g, l, u = 3, 77.0, 89.0
+    elif percentile >= 60.0: g, l, u = 4, 60.0, 77.0
+    elif percentile >= 40.0: g, l, u = 5, 40.0, 60.0
+    elif percentile >= 23.0: g, l, u = 6, 23.0, 40.0
+    elif percentile >= 11.0: g, l, u = 7, 11.0, 23.0
+    elif percentile >= 4.0: g, l, u = 8, 4.0, 11.0
+    else: g, l, u = 9, 0.0, 4.0
     
-    # 구간을 3등분(step)해서 상/중/하 구분하기
     step = (u - l) / 3
-    
-    if percentile >= u - step:
-        sub = "상"
-    elif percentile >= l + step:
-        sub = "중"
-    else:
-        sub = "하"
+    if percentile >= u - step: sub = "상"
+    elif percentile >= l + step: sub = "중"
+    else: sub = "하"
         
     return f"{g}등급 {sub}"
 
-# 4. 전형별 탭 만들기
+# 5. 전형별 탭 만들기
 tab1, tab2, tab3, tab4, tab5 = st.tabs(["📚 교과 전형", "🧑‍🏫 종합 전형", "✍️ 논술 전형", "💯 정시 상세 사례", "📈 정시 대학별 평균"])
 
 # ----------------- 교과 전형 -----------------
@@ -195,7 +180,7 @@ with tab4:
     fig4.update_xaxes(tickfont_size=12)
     st.plotly_chart(fig4, use_container_width=True)
 
-# ----------------- 정시 대학별 평균 (상/중/하 디테일 추가) -----------------
+# ----------------- 정시 대학별 평균 (그래프 복구 완료!) -----------------
 with tab5:
     st.subheader("📈 정시 대입 백분위 인문/자연 평균")
     
@@ -227,20 +212,14 @@ with tab5:
             html_table += "</tr>"
             
             for _, row in chunk.iterrows():
-                # 점수를 빼내서 등급 환산(상/중/하) 함수에 넣습니다.
                 hum_percentile = row['인문평균(%)']
                 sci_percentile = row['자연평균(%)']
-                
-                # ★ 여기에 방금 만든 마법의 상/중/하 계산기가 적용됩니다! ★
                 hum_grade = get_grade_detail(hum_percentile)
                 sci_grade = get_grade_detail(sci_percentile)
                 
                 html_table += "<tr style='border-bottom: 1px solid #eee;'>"
-                # 대학 이름
                 html_table += f"<td style='padding:12px; font-size:20px; font-weight:900; color:#1f77b4;'>{row['대학명']}</td>"
-                # 인문 점수와 (1등급 상)
                 html_table += f"<td style='padding:12px; font-size:18px;'>{hum_percentile:.1f}% <span style='font-size:14px; color:#888;'>({hum_grade})</span></td>"
-                # 자연 점수와 (1등급 상)
                 html_table += f"<td style='padding:12px; font-size:18px;'>{sci_percentile:.1f}% <span style='font-size:14px; color:#888;'>({sci_grade})</span></td>"
                 html_table += "</tr>"
                 
@@ -255,18 +234,65 @@ with tab5:
     data_top = data_avg.iloc[:13] # 서울대 ~ 숙명여대
     data_mid = data_avg.iloc[13:] # 광운대 ~ 인하대
     
+    # ★ 컴퓨터가 절대 헷갈리지 않는 '안전한 글자 넣기' 방식으로 수정했습니다! ★
     # 첫 번째 파트: 상위권 대학
     st.markdown("#### ① 상위권 대학 (서울대 ~ 숙명여대)")
     fig_top = go.Figure()
+    
+    # 인문계열 
     fig_top.add_trace(go.Scatter(
-        x=data_top['대학명'], y=data_top['인문평균(%)'], mode='lines+markers+text', name='인문 계열',
-        text=data_top['인문평균(%)'], texttemplate='<b>%{text:.1f}</b>', textposition="top center", 
-        textfont=dict(size=16, color='red'), line=dict(color='red', width=3)
+        x=data_top['대학명'], 
+        y=data_top['인문평균(%)'], 
+        mode='lines+markers+text', 
+        name='인문 계열',
+        text=[f"{v:.1f}" for v in data_top['인문평균(%)']], # 안전한 방식
+        textposition="top center", 
+        textfont=dict(size=15, color='red'), 
+        line=dict(color='red', width=3)
     ))
+    
+    # 자연계열
     fig_top.add_trace(go.Scatter(
-        x=data_top['대학명'], y=data_top['자연평균(%)'], mode='lines+markers+text', name='자연 계열',
-        text=data_top['자연평균(%)'], texttemplate='<b>%{text:.1f}</b>', textposition="bottom center", 
-        textfont=dict(size=16, color='blue'), line=dict(color='blue', width=3)
+        x=data_top['대학명'], 
+        y=data_top['자연평균(%)'], 
+        mode='lines+markers+text', 
+        name='자연 계열',
+        text=[f"{v:.1f}" for v in data_top['자연평균(%)']], # 안전한 방식
+        textposition="bottom center", 
+        textfont=dict(size=15, color='blue'), 
+        line=dict(color='blue', width=3)
     ))
-    fig_top.update_layout(height=450, hovermode="x unified", font=dict(size=16))
+    fig_top.update_layout(height=450, hovermode="x unified", font=dict(size=15))
     fig_top.update_yaxes(range=[82, 98], title="백분위 평균(%)")
+    st.plotly_chart(fig_top, use_container_width=True)
+    
+    # 두 번째 파트: 중위권/수도권 대학
+    st.markdown("#### ② 주요/수도권 대학 (광운대 ~ 인하대)")
+    fig_mid = go.Figure()
+    
+    # 인문계열
+    fig_mid.add_trace(go.Scatter(
+        x=data_mid['대학명'], 
+        y=data_mid['인문평균(%)'], 
+        mode='lines+markers+text', 
+        name='인문 계열',
+        text=[f"{v:.1f}" for v in data_mid['인문평균(%)']], # 안전한 방식
+        textposition="top center", 
+        textfont=dict(size=15, color='red'), 
+        line=dict(color='red', width=3)
+    ))
+    
+    # 자연계열
+    fig_mid.add_trace(go.Scatter(
+        x=data_mid['대학명'], 
+        y=data_mid['자연평균(%)'], 
+        mode='lines+markers+text', 
+        name='자연 계열',
+        text=[f"{v:.1f}" for v in data_mid['자연평균(%)']], # 안전한 방식
+        textposition="bottom center", 
+        textfont=dict(size=15, color='blue'), 
+        line=dict(color='blue', width=3)
+    ))
+    fig_mid.update_layout(height=450, hovermode="x unified", font=dict(size=15))
+    fig_mid.update_yaxes(range=[75, 90], title="백분위 평균(%)")
+    st.plotly_chart(fig_mid, use_container_width=True)
