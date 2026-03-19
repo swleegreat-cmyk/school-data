@@ -23,6 +23,18 @@ def filter_and_format(df, year):
     df['대학_학과'] = df['대학명'] + '<br><span style="font-size:14px; color:gray;">' + df['모집단위'] + '</span>'
     return df
 
+# ★ 새로 추가된 기능: 백분위를 수능 등급으로 환산해주는 함수 ★
+def get_grade(percentile):
+    if percentile >= 96.0: return 1
+    elif percentile >= 89.0: return 2
+    elif percentile >= 77.0: return 3
+    elif percentile >= 60.0: return 4
+    elif percentile >= 40.0: return 5
+    elif percentile >= 23.0: return 6
+    elif percentile >= 11.0: return 7
+    elif percentile >= 4.0: return 8
+    else: return 9
+
 # 4. 전형별 탭 만들기
 tab1, tab2, tab3, tab4, tab5 = st.tabs(["📚 교과 전형", "🧑‍🏫 종합 전형", "✍️ 논술 전형", "💯 정시 상세 사례", "📈 정시 대학별 평균"])
 
@@ -161,7 +173,7 @@ with tab4:
     fig4.update_xaxes(tickfont_size=12)
     st.plotly_chart(fig4, use_container_width=True)
 
-# ----------------- 정시 대학별 평균 (에러 수정 완료!) -----------------
+# ----------------- 정시 대학별 평균 (등급 표시까지 완벽!) -----------------
 with tab5:
     st.subheader("📈 정시 대입 백분위 인문/자연 평균")
     
@@ -176,17 +188,16 @@ with tab5:
         ['인하대', 81.1, 78.6]
     ], columns=['대학명', '인문평균(%)', '자연평균(%)'])
     
-    st.markdown("### 📊 대학별 평균 백분위 표")
-    st.markdown("대학 이름이 한눈에 들어오도록 5개씩 묶어 큼직하게 정리했습니다.")
+    st.markdown("### 📊 대학별 평균 백분위 표 (환산 등급 포함)")
+    st.markdown("점수 옆의 괄호 안 숫자는 수능 백분위를 기준으로 환산한 대략적인 **예상 등급**입니다.")
     
-    # 화면을 3칸으로 쪼개서 가운데 칸에만 표를 넣습니다 (표를 좁게 만들기 위함)
+    # 표를 좁게 만들기 위해 3칸으로 분할 (가운데에 배치)
     col_left, col_center, col_right = st.columns([1, 2, 1])
     
     with col_center:
         for i in range(0, len(data_avg), 5):
             chunk = data_avg.iloc[i:i+5]
             
-            # ★ 띄어쓰기(들여쓰기) 문제를 해결하기 위해 한 줄씩 더하는 안전한 방식을 사용했습니다 ★
             html_table = "<table style='width:100%; text-align:center; margin-bottom:30px; border-collapse: collapse; font-family: sans-serif;'>"
             html_table += "<tr style='background-color:#f0f2f6; border-bottom: 2px solid #ddd;'>"
             html_table += "<th style='padding:10px; font-size:16px;'>대학명</th>"
@@ -195,11 +206,19 @@ with tab5:
             html_table += "</tr>"
             
             for _, row in chunk.iterrows():
+                # 점수를 빼내서 등급 환산 함수에 넣습니다.
+                hum_percentile = row['인문평균(%)']
+                sci_percentile = row['자연평균(%)']
+                hum_grade = get_grade(hum_percentile)
+                sci_grade = get_grade(sci_percentile)
+                
                 html_table += "<tr style='border-bottom: 1px solid #eee;'>"
-                # 대학 이름: 파란색, 아주 굵게
+                # 대학 이름
                 html_table += f"<td style='padding:12px; font-size:20px; font-weight:900; color:#1f77b4;'>{row['대학명']}</td>"
-                html_table += f"<td style='padding:12px; font-size:18px;'>{row['인문평균(%)']:.1f}</td>"
-                html_table += f"<td style='padding:12px; font-size:18px;'>{row['자연평균(%)']:.1f}</td>"
+                # 인문 점수와 (등급)
+                html_table += f"<td style='padding:12px; font-size:18px;'>{hum_percentile:.1f}% <span style='font-size:14px; color:#888;'>({hum_grade}등급)</span></td>"
+                # 자연 점수와 (등급)
+                html_table += f"<td style='padding:12px; font-size:18px;'>{sci_percentile:.1f}% <span style='font-size:14px; color:#888;'>({sci_grade}등급)</span></td>"
                 html_table += "</tr>"
                 
             html_table += "</table>"
